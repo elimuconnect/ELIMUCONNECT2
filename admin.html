@@ -225,6 +225,51 @@ input[type="file"] {
 </div>
 	
 
+
+
+
+<!-- REGISTER TEACHER -->
+<div class="card">
+  <h2>Register Teacher</h2>
+
+  <p>
+    Create a teacher account using their full name,
+    email address and temporary password.
+  </p>
+
+  <div class="form-grid">
+    <input
+      type="text"
+      id="newTeacherName"
+      placeholder="Teacher full name"
+      autocomplete="name"
+    >
+
+    <input
+      type="email"
+      id="newTeacherEmail"
+      placeholder="Teacher email address"
+      autocomplete="email"
+    >
+
+    <input
+      type="password"
+      id="newTeacherPassword"
+      placeholder="Temporary password (minimum 8 characters)"
+      minlength="8"
+      autocomplete="new-password"
+    >
+
+    <button id="createTeacherBtn" type="button">
+      Create Teacher Account
+    </button>
+  </div>
+
+  <div id="teacherCreateStatus" class="status"></div>
+</div>
+
+
+	
   
   <!-- Teacher Assignment -->
   <div class="card">
@@ -346,6 +391,59 @@ if (!adminProfile || adminProfile.role !== "admin") {
   throw new Error("Not an admin");
 }
 
+
+
+
+
+// CREATE TEACHER ACCOUNT
+document.getElementById("createTeacherBtn").addEventListener("click", async () => {
+  const full_name = document.getElementById("newTeacherName").value.trim();
+  const email = document.getElementById("newTeacherEmail").value.trim().toLowerCase();
+  const temporary_password = document.getElementById("newTeacherPassword").value;
+
+  const status = document.getElementById("teacherCreateStatus");
+  const button = document.getElementById("createTeacherBtn");
+
+  if (!full_name || !email || !temporary_password) {
+    status.textContent = "Please enter all teacher details.";
+    return;
+  }
+
+  if (temporary_password.length < 8) {
+    status.textContent = "Password must be at least 8 characters.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Creating teacher account...";
+
+  try {
+    const { data, error } = await supabase.functions.invoke(
+      "admin-create-teacher",
+      {
+        body: { full_name, email, temporary_password }
+      }
+    );
+
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+
+    status.textContent = "Teacher account created successfully.";
+
+    document.getElementById("newTeacherName").value = "";
+    document.getElementById("newTeacherEmail").value = "";
+    document.getElementById("newTeacherPassword").value = "";
+
+    await loadTeachers();
+
+  } catch (err) {
+    status.textContent = "Could not create teacher: " + (err.message || String(err));
+  } finally {
+    button.disabled = false;
+  }
+});
+
+	
 
 // --------------------
 // MANAGE GRADE LEVELS
