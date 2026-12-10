@@ -598,8 +598,13 @@ const classStatus = document.getElementById("classStatus");
 const classesList = document.getElementById("classesList");
 
 async function loadGradesForClasses() {
+  if (!activeSchoolId) {
+    classStatus.textContent = "Select and load a school first.";
+    return;
+  }
 
-  if (!activeSchoolId) return;
+  classGradeSelect.innerHTML =
+    '<option value="">Loading grades...</option>';
 
   const { data: grades, error } = await supabase
     .from("grades")
@@ -608,7 +613,10 @@ async function loadGradesForClasses() {
     .order("grade_number", { ascending: true });
 
   if (error) {
+    classGradeSelect.innerHTML =
+      '<option value="">Failed to load grades</option>';
     classStatus.textContent = "Error loading grades: " + error.message;
+    console.error("Grade loading error:", error);
     return;
   }
 
@@ -620,11 +628,16 @@ async function loadGradesForClasses() {
       ? "PP" + g.grade_number
       : "Grade " + g.grade_number;
 
-    classGradeSelect.innerHTML +=
-      `<option value="${g.id}">${gradeName} (${g.section})</option>`;
+    const option = document.createElement("option");
+    option.value = g.id;
+    option.textContent = gradeName + " (" + g.section + ")";
+    classGradeSelect.appendChild(option);
   });
-}
 
+  if (!grades || grades.length === 0) {
+    classStatus.textContent = "No grades found for this school.";
+  }
+}
 
 async function loadClassesList() {
 
