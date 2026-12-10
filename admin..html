@@ -487,6 +487,10 @@ async function loadClassesList() {
   .eq("school_id", adminProfile.school_id)
   .order("name");
 
+
+console.log("CLASSES WITH GRADES:", classes);
+console.log("CLASSES QUERY ERROR:", error);
+	
   if (error) {
     classesList.innerText = "Error loading classes: " + error.message;
     return;
