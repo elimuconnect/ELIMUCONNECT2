@@ -437,8 +437,20 @@ document.getElementById("createTeacherBtn").addEventListener("click", async () =
     await loadTeachers();
 
   } catch (err) {
-    status.textContent = "Could not create teacher: " + (err.message || String(err));
-  } finally {
+  let message = err.message || String(err);
+
+  if (err.context instanceof Response) {
+    try {
+      const responseData = await err.context.clone().json();
+      message = responseData.error || responseData.message || message;
+    } catch {
+      message = "Supabase returned an error: " + message;
+    }
+  }
+
+  status.textContent = "Could not create teacher: " + message;
+  console.error("Teacher creation error:", err);
+} finally {
     button.disabled = false;
   }
 });
