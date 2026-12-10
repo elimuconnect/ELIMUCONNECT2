@@ -187,6 +187,61 @@ input[type="file"] {
 <div class="container">
 
 
+
+
+<!-- MANAGE GRADE LEVELS -->
+<div class="card" id="manageGradesCard" style="display:none;">
+  <h2>Manage Grade Levels</h2>
+
+  <div class="form-grid">
+    <input
+      type="number"
+      id="gradeNumber"
+      min="1"
+      max="12"
+      placeholder="Grade number (1–12)"
+    >
+
+    <select id="gradeSection">
+      <option value="">Select Section</option>
+      <option value="PP">Pre-Primary (PP)</option>
+      <option value="PRIMARY">Primary</option>
+      <option value="JSS">Junior Secondary (JSS)</option>
+      <option value="SENIOR">Senior School</option>
+    </select>
+
+    <button id="addGradeBtn" type="button">Add Grade</button>
+  </div>
+
+  <div id="gradeStatus" class="status"></div>
+  <div id="gradesList"></div>
+</div>
+
+<!-- MANAGE CLASSES AND STREAMS -->
+<div class="card" id="manageClassesCard" style="display:none;">
+  <h2>Manage Classes & Streams</h2>
+
+  <div class="form-grid">
+    <select id="classGradeSelect">
+      <option value="">Select Grade</option>
+    </select>
+
+    <input
+      type="text"
+      id="newClassName"
+      placeholder="Enter Class / Stream (e.g. A, B, 10T)"
+    >
+
+    <button id="addClassBtn" type="button">
+      Add Class / Stream
+    </button>
+  </div>
+
+  <div id="classStatus" class="status"></div>
+  <div id="classesList"></div>
+</div>
+
+	
 <!-- REGISTER TEACHER -->
 <div class="card" id="registerTeacherCard" style="display:none;">
   <h2>Register Teacher</h2>
@@ -360,6 +415,8 @@ const studentStatus = document.getElementById("studentStatus");
 let activeSchoolId = null;
 let isSuperadmin = false;
 
+
+	
 // ======================
 // AUTH
 // ======================
@@ -382,7 +439,8 @@ if (adminProfile.role === "superadmin") {
 
 
 document.getElementById("registerTeacherCard").style.display = "block";
-
+document.getElementById("manageGradesCard").style.display = "block";
+document.getElementById("manageClassesCard").style.display = "block";
 
 	
   document.getElementById("schoolSelectorCard").style.display = "block";
@@ -429,6 +487,252 @@ document.getElementById("loadSchoolBtn").onclick = async () => {
   throw new Error("Unauthorized");
 }
 
+
+
+
+
+
+
+// ================================
+// SUPADMIN: MANAGE GRADE LEVELS
+// ================================
+
+const gradeNumber = document.getElementById("gradeNumber");
+const gradeSection = document.getElementById("gradeSection");
+const gradeStatus = document.getElementById("gradeStatus");
+const gradesList = document.getElementById("gradesList");
+
+async function loadGrades() {
+
+  if (!activeSchoolId) return;
+
+  const { data: grades, error } = await supabase
+    .from("grades")
+    .select("id, grade_number, section")
+    .eq("school_id", activeSchoolId)
+    .order("grade_number", { ascending: true });
+
+  if (error) {
+    gradeStatus.textContent = "Error loading grades: " + error.message;
+    return;
+  }
+
+  if (!grades || grades.length === 0) {
+    gradesList.innerHTML = "No grade levels added yet.";
+    return;
+  }
+
+  gradesList.innerHTML = `
+    <table>
+      <tr>
+        <th>Grade</th>
+        <th>Section</th>
+      </tr>
+      ${grades.map(g => {
+        const name = g.section === "PP"
+          ? "PP" + g.grade_number
+          : "Grade " + g.grade_number;
+
+        return `
+          <tr>
+            <td>${name}</td>
+            <td>${g.section}</td>
+          </tr>
+        `;
+      }).join("")}
+    </table>
+  `;
+}
+
+document.getElementById("addGradeBtn").onclick = async () => {
+
+  const number = parseInt(gradeNumber.value);
+  const section = gradeSection.value;
+
+  if (!activeSchoolId) {
+    gradeStatus.textContent = "Select and load a school first.";
+    return;
+  }
+
+  if (!number || number < 1 || number > 12 || !section) {
+    gradeStatus.textContent =
+      "Enter a grade number between 1 and 12 and select a section.";
+    return;
+  }
+
+  const { error } = await supabase
+    .from("grades")
+    .insert({
+      school_id: activeSchoolId,
+      grade_number: number,
+      section: section
+    });
+
+  if (error) {
+    gradeStatus.textContent = "Error: " + error.message;
+    return;
+  }
+
+  gradeStatus.textContent = "Grade added successfully.";
+
+  gradeNumber.value = "";
+  gradeSection.value = "";
+
+  await loadGrades();
+};
+
+
+
+
+
+
+
+
+// =================================
+// SUPADMIN: MANAGE CLASSES & STREAMS
+// =================================
+
+const classGradeSelect = document.getElementById("classGradeSelect");
+const newClassName = document.getElementById("newClassName");
+const classStatus = document.getElementById("classStatus");
+const classesList = document.getElementById("classesList");
+
+async function loadGradesForClasses() {
+
+  if (!activeSchoolId) return;
+
+  const { data: grades, error } = await supabase
+    .from("grades")
+    .select("id, grade_number, section")
+    .eq("school_id", activeSchoolId)
+    .order("grade_number", { ascending: true });
+
+  if (error) {
+    classStatus.textContent = "Error loading grades: " + error.message;
+    return;
+  }
+
+  classGradeSelect.innerHTML =
+    '<option value="">Select Grade</option>';
+
+  (grades || []).forEach(g => {
+    const gradeName = g.section === "PP"
+      ? "PP" + g.grade_number
+      : "Grade " + g.grade_number;
+
+    classGradeSelect.innerHTML +=
+      `<option value="${g.id}">${gradeName} (${g.section})</option>`;
+  });
+}
+
+
+async function loadClassesList() {
+
+  if (!activeSchoolId) return;
+
+  const { data: classes, error: classError } = await supabase
+    .from("classes")
+    .select("id, name, grade_id")
+    .eq("school_id", activeSchoolId)
+    .order("name");
+
+  if (classError) {
+    classesList.textContent = "Error loading classes: " + classError.message;
+    return;
+  }
+
+  const { data: grades, error: gradeError } = await supabase
+    .from("grades")
+    .select("id, grade_number, section")
+    .eq("school_id", activeSchoolId);
+
+  if (gradeError) {
+    classesList.textContent = "Error loading grades: " + gradeError.message;
+    return;
+  }
+
+  const gradeMap = {};
+  (grades || []).forEach(g => {
+    gradeMap[g.id] = g;
+  });
+
+  if (!classes || classes.length === 0) {
+    classesList.textContent = "No classes added yet.";
+    return;
+  }
+
+  classesList.innerHTML = `
+    <table>
+      <tr>
+        <th>Grade</th>
+        <th>Class / Stream</th>
+      </tr>
+
+      ${classes.map(c => {
+        const g = gradeMap[c.grade_id];
+
+        const gradeName = !g
+          ? "N/A"
+          : g.section === "PP"
+            ? "PP" + g.grade_number
+            : "Grade " + g.grade_number;
+
+        return `
+          <tr>
+            <td>${gradeName}</td>
+            <td>${c.name}</td>
+          </tr>
+        `;
+      }).join("")}
+    </table>
+  `;
+}
+
+
+document.getElementById("addClassBtn").onclick = async () => {
+
+  const gradeId = classGradeSelect.value;
+  const className = newClassName.value.trim();
+
+  if (!activeSchoolId) {
+    classStatus.textContent = "Select and load a school first.";
+    return;
+  }
+
+  if (!gradeId || !className) {
+    classStatus.textContent =
+      "Select a grade and enter a class or stream name.";
+    return;
+  }
+
+  const { error } = await supabase
+    .from("classes")
+    .insert({
+      school_id: activeSchoolId,
+      grade_id: gradeId,
+      name: className
+    });
+
+  if (error) {
+    classStatus.textContent = "Error: " + error.message;
+    return;
+  }
+
+  classStatus.textContent = "Class / Stream added successfully.";
+  newClassName.value = "";
+
+  await loadClassesList();
+
+  // Refresh existing dashboard class dropdowns.
+  await loadClasses();
+  await loadStudentClasses();
+  await loadExcelClasses();
+  await loadManageClasses();
+};
+
+
+	
+	
 // --------------------
 // 1️⃣ Load Teachers
 // --------------------
@@ -1165,13 +1469,18 @@ document.getElementById("createTeacherBtn").addEventListener("click", async () =
 // INIT
 // ======================
 async function initDashboard() {
-  await loadTeachers();
+ await loadGrades();
+await loadGradesForClasses();
+await loadClassesList();
+	
+	await loadTeachers();
   await loadClasses();
   await loadSubjects();
   await loadStudentClasses();
 studentClass.dispatchEvent(new Event("change"));
   await loadExcelClasses();
   await loadManageClasses();
+	
 }
 
 	
