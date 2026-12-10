@@ -473,11 +473,19 @@ async function loadGradesForClasses() {
 
 async function loadClassesList() {
 
-  const { data: classes, error } = await supabase
-    .from("classes")
-    .select("id, name, grade_id, grades(grade_number, section)")
-    .eq("school_id", adminProfile.school_id)
-    .order("name");
+ const { data: classes, error } = await supabase
+  .from("classes")
+  .select(`
+    id,
+    name,
+    grade_id,
+    grade:grades!classes_grade_id_fkey (
+      grade_number,
+      section
+    )
+  `)
+  .eq("school_id", adminProfile.school_id)
+  .order("name");
 
   if (error) {
     classesList.innerText = "Error loading classes: " + error.message;
@@ -497,7 +505,7 @@ async function loadClassesList() {
       </tr>
 
       ${classes.map(c => {
-        const g = c.grades;
+        const g = c.grade;
 
         const gradeName = !g
           ? "N/A"
