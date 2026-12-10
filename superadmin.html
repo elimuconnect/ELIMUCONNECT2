@@ -189,6 +189,36 @@ input[type="file"] {
 
 
 
+<!-- REGISTER NEW SCHOOL -->
+<div class="card" id="registerSchoolCard" style="display:none;">
+  <h2>Register New School</h2>
+
+  <div class="form-grid">
+    <input type="text" id="newSchoolName" placeholder="School Name" required>
+    <input type="text" id="newSchoolPhone" placeholder="School Phone">
+    <input type="email" id="newSchoolEmail" placeholder="School Email">
+    <input type="text" id="newSchoolTown" placeholder="Town">
+    <input type="text" id="newSchoolPOBox" placeholder="P.O. Box">
+    <input type="text" id="newSchoolPostalCode" placeholder="Postal Code">
+
+    <select id="newSchoolPackage">
+      <option value="">Select Package</option>
+      <option value="basic">Basic</option>
+      <option value="standard">Standard</option>
+      <option value="premium">Premium</option>
+    </select>
+
+    <button type="button" id="registerSchoolBtn">
+      Register School
+    </button>
+  </div>
+
+  <div id="schoolRegistrationStatus" class="status"></div>
+</div>
+
+
+	
+
 <!-- MANAGE GRADE LEVELS -->
 <div class="card" id="manageGradesCard" style="display:none;">
   <h2>Manage Grade Levels</h2>
@@ -437,7 +467,7 @@ if (!adminProfile) throw new Error("Profile not found");
 if (adminProfile.role === "superadmin") {
   isSuperadmin = true;
 
-
+document.getElementById("registerSchoolCard").style.display = "block";
 document.getElementById("registerTeacherCard").style.display = "block";
 document.getElementById("manageGradesCard").style.display = "block";
 document.getElementById("manageClassesCard").style.display = "block";
