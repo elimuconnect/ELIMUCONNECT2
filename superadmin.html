@@ -194,30 +194,90 @@ input[type="file"] {
   <h2>Register New School</h2>
 
   <div class="form-grid">
-    <input type="text" id="newSchoolName" placeholder="School Name" required>
-    <input type="text" id="newSchoolPhone" placeholder="School Phone">
-    <input type="email" id="newSchoolEmail" placeholder="School Email">
-    <input type="text" id="newSchoolTown" placeholder="Town">
-    <input type="text" id="newSchoolPOBox" placeholder="P.O. Box">
-    <input type="text" id="newSchoolPostalCode" placeholder="Postal Code">
 
-    <select id="newSchoolPackage">
+    <input
+      type="text"
+      id="newSchoolName"
+      placeholder="School Name"
+      required
+    >
+
+    <input
+      type="text"
+      id="newSchoolPhone"
+      placeholder="School Phone"
+    >
+
+    <input
+      type="email"
+      id="newSchoolEmail"
+      placeholder="School Email"
+    >
+
+    <input
+      type="text"
+      id="newSchoolTown"
+      placeholder="Town"
+    >
+
+    <input
+      type="text"
+      id="newSchoolPOBox"
+      placeholder="P.O. Box"
+    >
+
+    <input
+      type="text"
+      id="newSchoolPostalCode"
+      placeholder="Postal Code"
+    >
+
+    <input
+      type="url"
+      id="newSchoolLogo"
+      placeholder="School Logo URL (optional)"
+    >
+
+
+
+<input
+  type="text"
+  id="newSchoolAdminName"
+  placeholder="School Administrator Full Name"
+  required
+>
+
+<input
+  type="email"
+  id="newSchoolAdminEmail"
+  placeholder="Administrator Email"
+  required
+>
+
+<input
+  type="password"
+  id="newSchoolAdminPassword"
+  placeholder="Administrator Temporary Password (minimum 8 characters)"
+  required
+>
+
+
+	  
+    <select id="newSchoolPackage" required>
       <option value="">Select Package</option>
-      <option value="basic">Basic</option>
-      <option value="standard">Standard</option>
-      <option value="premium">Premium</option>
+      <option value="A">Package A</option>
+      <option value="B">Package B</option>
     </select>
 
     <button type="button" id="registerSchoolBtn">
       Register School
     </button>
+
   </div>
 
   <div id="schoolRegistrationStatus" class="status"></div>
 </div>
 
-
-	
 
 <!-- MANAGE GRADE LEVELS -->
 <div class="card" id="manageGradesCard" style="display:none;">
@@ -1505,6 +1565,133 @@ document.getElementById("createTeacherBtn").addEventListener("click", async () =
 });
 
 	
+
+
+
+
+
+// ================================
+// REGISTER NEW SCHOOL
+// ================================
+
+document.getElementById("registerSchoolBtn").addEventListener("click", async () => {
+
+  const schoolName = document.getElementById("newSchoolName");
+  const schoolPhone = document.getElementById("newSchoolPhone");
+  const schoolEmail = document.getElementById("newSchoolEmail");
+  const schoolTown = document.getElementById("newSchoolTown");
+  const schoolPOBox = document.getElementById("newSchoolPOBox");
+  const schoolPostalCode = document.getElementById("newSchoolPostalCode");
+  const schoolLogo = document.getElementById("newSchoolLogo");
+  const schoolPackage = document.getElementById("newSchoolPackage");
+
+  const adminName = document.getElementById("newSchoolAdminName");
+  const adminEmail = document.getElementById("newSchoolAdminEmail");
+  const adminPassword = document.getElementById("newSchoolAdminPassword");
+
+  const button = document.getElementById("registerSchoolBtn");
+  const status = document.getElementById("schoolRegistrationStatus");
+
+  status.textContent = "";
+
+  if (
+    !schoolName.value.trim() ||
+    !adminName.value.trim() ||
+    !adminEmail.value.trim() ||
+    !adminPassword.value ||
+    !schoolPackage.value
+  ) {
+    status.textContent = "Please fill in all required fields.";
+    return;
+  }
+
+  if (adminPassword.value.length < 8) {
+    status.textContent = "Administrator password must be at least 8 characters.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Registering school and creating administrator account...";
+
+  try {
+
+    const { data, error } = await supabase.functions.invoke(
+      "superadmin-create-school",
+      {
+        body: {
+          school_name: schoolName.value.trim(),
+          phone: schoolPhone.value.trim(),
+          school_email: schoolEmail.value.trim(),
+          town: schoolTown.value.trim(),
+          po_box: schoolPOBox.value.trim(),
+          postal_code: schoolPostalCode.value.trim(),
+          logo_url: schoolLogo.value.trim(),
+          package_type: schoolPackage.value,
+
+          admin_name: adminName.value.trim(),
+          admin_email: adminEmail.value.trim().toLowerCase(),
+          temporary_password: adminPassword.value
+        }
+      }
+    );
+
+    if (error) {
+      let message = error.message;
+
+      try {
+        const response = await error.context.json();
+        if (response?.error) message = response.error;
+      } catch (_) {}
+
+      throw new Error(message);
+    }
+
+    if (data?.error) {
+      throw new Error(data.error);
+    }
+
+    status.textContent = "School and administrator registered successfully.";
+
+    // Clear the form.
+    schoolName.value = "";
+    schoolPhone.value = "";
+    schoolEmail.value = "";
+    schoolTown.value = "";
+    schoolPOBox.value = "";
+    schoolPostalCode.value = "";
+    schoolLogo.value = "";
+    schoolPackage.value = "";
+
+    adminName.value = "";
+    adminEmail.value = "";
+    adminPassword.value = "";
+
+    // Refresh the school selector.
+    const { data: schools, error: schoolsError } = await supabase
+      .from("schools")
+      .select("id, name, status")
+      .order("name");
+
+    if (schoolsError) throw schoolsError;
+
+    schoolSelect.innerHTML =
+      '<option value="">Select school</option>' +
+      (schools || []).map(s =>
+        `<option value="${s.id}">
+          ${s.name} ${s.status === "suspended" ? "🔴 (Suspended)" : "🟢 (Active)"}
+        </option>`
+      ).join("");
+
+  } catch (error) {
+    status.textContent = "Error: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+
+});
+
+
+
 
 	
 	
