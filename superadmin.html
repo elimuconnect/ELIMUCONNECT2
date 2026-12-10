@@ -186,6 +186,50 @@ input[type="file"] {
 
 <div class="container">
 
+
+<!-- REGISTER TEACHER -->
+<div class="card" id="registerTeacherCard" style="display:none;">
+  <h2>Register Teacher</h2>
+
+  <p>
+    Register a teacher in the currently selected school.
+  </p>
+
+  <div class="form-grid">
+
+    <input
+      type="text"
+      id="newTeacherName"
+      placeholder="Teacher full name"
+      autocomplete="name"
+    >
+
+    <input
+      type="email"
+      id="newTeacherEmail"
+      placeholder="Teacher email address"
+      autocomplete="email"
+    >
+
+    <input
+      type="password"
+      id="newTeacherPassword"
+      placeholder="Temporary password (minimum 8 characters)"
+      minlength="8"
+      autocomplete="new-password"
+    >
+
+    <button id="createTeacherBtn" type="button">
+      Create Teacher Account
+    </button>
+
+  </div>
+
+  <div id="teacherCreateStatus" class="status"></div>
+</div>
+
+
+	
   <!-- Teacher Assignment -->
   <div class="card">
     <h2>Assign Classes & Subjects</h2>
@@ -337,6 +381,10 @@ if (adminProfile.role === "superadmin") {
   isSuperadmin = true;
 
 
+document.getElementById("registerTeacherCard").style.display = "block";
+
+
+	
   document.getElementById("schoolSelectorCard").style.display = "block";
 
  const { data: schools, error } = await supabase
@@ -1031,6 +1079,87 @@ document.getElementById("activateSchoolBtn").onclick = async () => {
 };
 
 
+
+
+
+
+document.getElementById("createTeacherBtn").addEventListener("click", async () => {
+  const nameInput = document.getElementById("newTeacherName");
+  const emailInput = document.getElementById("newTeacherEmail");
+  const passwordInput = document.getElementById("newTeacherPassword");
+  const status = document.getElementById("teacherCreateStatus");
+  const button = document.getElementById("createTeacherBtn");
+
+  const full_name = nameInput.value.trim();
+  const email = emailInput.value.trim().toLowerCase();
+  const temporary_password = passwordInput.value;
+
+  status.textContent = "";
+
+  if (!activeSchoolId) {
+    status.textContent = "Select and load a school first.";
+    return;
+  }
+
+  if (!full_name || !email || !temporary_password) {
+    status.textContent = "Please fill in all fields.";
+    return;
+  }
+
+  if (temporary_password.length < 8) {
+    status.textContent = "Password must be at least 8 characters.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Creating teacher account...";
+
+  try {
+    const { data, error } = await supabase.functions.invoke(
+      "superadmin-create-teacher",
+      {
+        body: {
+          full_name,
+          email,
+          temporary_password,
+          school_id: activeSchoolId
+        }
+      }
+    );
+
+    if (error) {
+      let message = error.message;
+
+      try {
+        const response = await error.context.json();
+        if (response?.error) message = response.error;
+      } catch (_) {}
+
+      throw new Error(message);
+    }
+
+    if (data?.error) {
+      throw new Error(data.error);
+    }
+
+    status.textContent = "Teacher account created successfully.";
+
+    nameInput.value = "";
+    emailInput.value = "";
+    passwordInput.value = "";
+
+    await loadTeachers();
+
+  } catch (error) {
+    status.textContent = "Error: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+	
+
+	
 	
 // ======================
 // INIT
