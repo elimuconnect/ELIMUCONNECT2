@@ -471,30 +471,35 @@ async function loadGradesForClasses() {
   });
 }
 
+
 async function loadClassesList() {
 
- const { data: classes, error } = await supabase
-  .from("classes")
-  .select(`
-    id,
-    name,
-    grade_id,
-    grade:grades!classes_grade_id_fkey (
-      grade_number,
-      section
-    )
-  `)
-  .eq("school_id", adminProfile.school_id)
-  .order("name");
+  const { data: classes, error: classError } = await supabase
+    .from("classes")
+    .select("id, name, grade_id")
+    .eq("school_id", adminProfile.school_id)
+    .order("name");
 
-
-console.log("CLASSES WITH GRADES:", classes);
-console.log("CLASSES QUERY ERROR:", error);
-	
-  if (error) {
-    classesList.innerText = "Error loading classes: " + error.message;
+  if (classError) {
+    classesList.innerText = "Error loading classes: " + classError.message;
     return;
   }
+
+  const { data: grades, error: gradeError } = await supabase
+    .from("grades")
+    .select("id, grade_number, section")
+    .eq("school_id", adminProfile.school_id);
+
+  if (gradeError) {
+    classesList.innerText = "Error loading grades: " + gradeError.message;
+    return;
+  }
+
+  const gradeMap = {};
+
+  grades.forEach(g => {
+    gradeMap[g.id] = g;
+  });
 
   if (!classes || classes.length === 0) {
     classesList.innerText = "No classes added yet.";
@@ -509,7 +514,8 @@ console.log("CLASSES QUERY ERROR:", error);
       </tr>
 
       ${classes.map(c => {
-        const g = c.grade;
+
+        const g = gradeMap[c.grade_id];
 
         const gradeName = !g
           ? "N/A"
@@ -523,11 +529,14 @@ console.log("CLASSES QUERY ERROR:", error);
             <td>${c.name}</td>
           </tr>
         `;
+
       }).join("")}
     </table>
   `;
 }
 
+
+	
 document.getElementById("addClassBtn").onclick = async () => {
 
   const gradeId = classGradeSelect.value;
